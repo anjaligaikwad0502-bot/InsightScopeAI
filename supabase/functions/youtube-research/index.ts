@@ -17,54 +17,27 @@ interface YouTubeRequest {
 }
 
 // Helper function to build an optimized search query
-function buildOptimizedSearchQuery(query: string, tags?: string[]): string {
-  // Clean and prepare the query
-  const cleanQuery = query.toLowerCase().trim();
+function buildOptimizedSearchQuery(query: string, tags?: string[], summary?: string): string {
+  // Build a topic-aware search query using title, tags, and optional summary
+  const cleaned = (str?: string) => (str || '').toString().trim();
 
-  // Educational keywords that work well with YouTube search
-  const educationalTerms = [
-    'explained', 'tutorial', 'guide', 'introduction', 'basics',
-    'overview', 'understanding', 'concepts', 'theory', 'principles'
-  ];
+  const titlePart = cleaned(query);
+  const tagsPart = (tags && tags.length > 0) ? tags.slice(0, 4).join(' ') : '';
+  const summaryPart = cleaned(summary).split(/\s+/).slice(0, 20).join(' '); // first 20 words
 
-  // Channel preferences for better results
-  const channelTerms = [
-    'Khan Academy', 'Vsauce', 'Kurzgesagt', 'ThreeBlueOneBrown',
-    'Numberphile', 'PBS Space Time', 'SciShow', 'Veritasium'
-  ];
+  const educationalTerms = ['explained', 'tutorial', 'overview', 'introduction', 'guide', 'basics'];
 
-  // Extract key terms from the query (first 2-3 words)
-  const keyTerms = cleanQuery.split(/\s+/).slice(0, 3).join(' ');
+  // Prefer longer, more descriptive query: title + tags + short summary + context
+  const parts = [titlePart, tagsPart, summaryPart, educationalTerms.slice(0, 2).join(' ')].filter(Boolean);
 
-  // Add educational context
-  const educationalContext = educationalTerms.slice(0, 2).join(' ');
-
-  // Build the final query
-  let searchQuery = `${keyTerms} ${educationalContext}`;
-
-  // Add tags if available
-  if (tags && tags.length > 0) {
-    const relevantTags = tags.slice(0, 2).join(' ');
-    searchQuery += ` ${relevantTags}`;
-  }
-
-  return searchQuery;
+  // Join with spaces to form final query
+  return parts.join(' ');
 }
 
 // Optimized YouTube search with better parameters
 async function performOptimizedYouTubeSearch(query: string, apiKey: string) {
-  // Use more specific search parameters for faster, better results
-  // Include educational channel names in the search query for better targeting
-  const educationalChannels = [
-    'Khan Academy', '3Blue1Brown', 'Kurzgesagt', 'Numberphile',
-    'PBS Space Time', 'Vsauce', 'SciShow', 'Veritasium'
-  ];
-
-  // Add a random educational channel to the query for better results
-  const randomChannel = educationalChannels[Math.floor(Math.random() * educationalChannels.length)];
-  const enhancedQuery = `${query} ${randomChannel}`;
-
-  const url = `https://www.googleapis.com/youtube/v3/search?part=snippet&q=${encodeURIComponent(enhancedQuery)}&type=video&maxResults=12&relevanceLanguage=en&order=relevance&safeSearch=strict&key=${apiKey}`;
+  // Use targeted search parameters but avoid forcing channel names which can bias results
+  const url = `https://www.googleapis.com/youtube/v3/search?part=snippet&q=${encodeURIComponent(query)}&type=video&maxResults=12&relevanceLanguage=en&order=relevance&safeSearch=strict&key=${apiKey}`;
 
   try {
     const response = await fetch(url, {
@@ -209,14 +182,18 @@ function getDefaultEducationalVideo(topic: string): any {
   };
 }
 
-// Helper function to score video relevance
-function scoreVideo(item: any) {
+  // Helper function to score video relevance (now accepts request query + tags for boosting)
+function scoreVideo(item: any, requestQuery?: string, requestTags?: string[]) {
   const title = item.snippet?.title || '';
   const description = item.snippet?.description || '';
   const channelTitle = item.snippet?.channelTitle || '';
 
   let relevanceScore = 0;
-  const maxPossibleScore = 7; // Maximum possible relevance score
+  const baseMaxScore = 7; // previous base
+  // extra potential from tag matches and exact phrase boost
+  const tagBoostMax = 4; // up to 2 points per tag (cap 4)
+  const exactPhraseBoost = 3;
+  const maxPossibleScore = baseMaxScore + tagBoostMax + exactPhraseBoost;
 
   // Educational channels get bonus points
   const educationalChannels = [
@@ -239,6 +216,27 @@ function scoreVideo(item: any) {
     if (titleLower.includes(keyword)) relevanceScore += 2;
   });
 
+  // Exact phrase match boost (strong signal)
+  if (requestQuery) {
+    const q = requestQuery.toLowerCase().replace(/["']/g, '').trim();
+    if (q.length > 3 && titleLower.includes(q)) {
+      relevanceScore += exactPhraseBoost; // big boost for exact topic phrase
+    }
+  }
+
+  // Tag-based boosting: reward matches of provided tags in title/description
+  if (requestTags && requestTags.length > 0) {
+    let tagPoints = 0;
+    const descLower = description.toLowerCase();
+    for (const t of requestTags.slice(0, 2)) {
+      const tag = t.toLowerCase();
+      if (titleLower.includes(tag) || descLower.includes(tag)) {
+        tagPoints += 2; // 2 points per matched tag
+      }
+    }
+    relevanceScore += Math.min(tagPoints, tagBoostMax);
+  }
+
   // Check if channel is educational (3 points)
   if (educationalChannels.some(channel => channelTitle.toLowerCase().includes(channel.toLowerCase()))) {
     relevanceScore += 3;
@@ -256,16 +254,16 @@ function scoreVideo(item: any) {
   // Calculate relevance percentage
   const relevancePercentage = (relevanceScore / maxPossibleScore) * 100;
 
-  return {
-    videoId: item.id?.videoId || '',
-    title,
-    channel: channelTitle,
-    thumbnail: item.snippet?.thumbnails?.medium?.url || item.snippet?.thumbnails?.default?.url || '',
-    relevanceScore,
-    relevancePercentage,
-    description: description.substring(0, 150) + (description.length > 150 ? '...' : ''),
-    isFallback: relevancePercentage < 30 // Mark as fallback if below threshold
-  };
+    return {
+      videoId: item.id?.videoId || '',
+      title,
+      channel: channelTitle,
+      thumbnail: item.snippet?.thumbnails?.medium?.url || item.snippet?.thumbnails?.default?.url || '',
+      relevanceScore,
+      relevancePercentage,
+      description: description.substring(0, 150) + (description.length > 150 ? '...' : ''),
+      isFallback: relevancePercentage < 30 // Mark as fallback if below threshold
+    };
 }
 
 Deno.serve(async (req) => {
@@ -291,14 +289,39 @@ Deno.serve(async (req) => {
       );
     }
 
-    // Ultra-fast approach: Single optimized search query
-    const searchQuery = buildOptimizedSearchQuery(query, tags);
+    // Ultra-fast approach: Single optimized search query using title, tags and summary
+    const searchQuery = buildOptimizedSearchQuery(query, tags, summary);
 
-    // Single API call with optimized parameters
-    const searchResults = await performOptimizedYouTubeSearch(searchQuery, YOUTUBE_API_KEY);
+    // Try exact-phrase search first (improves matching for paper titles)
+    let searchResults = await performOptimizedYouTubeSearch(`"${query.replace(/\"/g, '')}"`, YOUTUBE_API_KEY);
 
-    // Score and filter videos
-    const scoredVideos = (searchResults || []).map(scoreVideo).filter(v => v.videoId);
+    // If exact-phrase returned nothing, do the normal topic-aware search
+    if (!searchResults || searchResults.length === 0) {
+      searchResults = await performOptimizedYouTubeSearch(searchQuery, YOUTUBE_API_KEY);
+    }
+
+    // If no results, try layered topic-aware fallbacks to improve coverage
+    if (!searchResults || searchResults.length === 0) {
+      // 1) Title + explicit explanation keywords
+      const q1 = `${query} explanation tutorial overview`;
+      searchResults = await performOptimizedYouTubeSearch(q1, YOUTUBE_API_KEY);
+    }
+
+    if (!searchResults || searchResults.length === 0) {
+      // 2) Tags-only (if provided)
+      const tagQuery = (tags && tags.length > 0) ? `${tags.slice(0, 4).join(' ')} tutorial explanation` : '';
+      if (tagQuery) searchResults = await performOptimizedYouTubeSearch(tagQuery, YOUTUBE_API_KEY);
+    }
+
+    if (!searchResults || searchResults.length === 0) {
+      // 3) Short title + educational context
+      const shortTitle = query.split(' ').slice(0, 2).join(' ');
+      const q3 = `${shortTitle} basics explained educational`;
+      searchResults = await performOptimizedYouTubeSearch(q3, YOUTUBE_API_KEY);
+    }
+
+    // Score and filter videos (pass request query + tags for boosting)
+    const scoredVideos = (searchResults || []).map((item: any) => scoreVideo(item, query, tags)).filter(v => v.videoId);
 
     // Sort by relevance score
     scoredVideos.sort((a, b) => b.relevanceScore - a.relevanceScore);
