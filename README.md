@@ -1,74 +1,210 @@
-# Welcome to your Lovable project
+Autonomous Research Validation & Insight Platform
 
-## Project info
+🚩 Problem Statement
 
-**URL**: https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID
+Researchers, students, and decision-makers spend hours reading multiple academic papers to verify claims, identify contradictions, and judge reliability. Manual comparison is slow, error-prone, and cognitively heavy.
 
-## How can I edit this code?
+Modern AI tools summarize content — but they rarely validate cross-paper evidence, detect conflicts, or communicate confidence transparently.
 
-There are several ways of editing your application.
+👥 Users & Context
 
-**Use Lovable**
+Primary Users
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and start prompting.
+Students & academic researchers
 
-Changes made via Lovable will be committed automatically to this repo.
+Startup founders validating technical claims
 
-**Use your preferred IDE**
+Policy analysts & decision makers
 
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
+Content creators summarizing research
 
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
+Context
 
-Follow these steps:
+Users need:
 
-```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
+Fast research understanding
 
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
+Evidence comparison
 
-# Step 3: Install the necessary dependencies.
-npm i
+Reliability indicators
 
-# Step 4: Start the development server with auto-reloading and an instant preview.
+Accessible explanations
+
+Especially in environments where misinformation or hallucinated AI summaries are risky.
+
+💡 Solution Overview
+
+ResearchScope AI is an autonomous research agent that:
+
+Retrieves relevant research papers
+
+Ranks papers by relevance
+
+Extracts key claims
+
+Detects contradictions
+
+Performs Devil’s Advocate reasoning
+
+Generates confidence scoring
+
+Produces a structured downloadable report
+
+Links an explainer YouTube summary
+
+The system emphasizes trust, explainability, and evidence grounding.
+
+Architecture (Conceptual Flow)
+User Query
+   ↓
+Frontend UI
+   ↓
+Backend Orchestrator
+   ↓
+AI Research Engine
+   ├ Retrieval Agent
+   ├ Ranking Agent
+   ├ Claim Extraction Agent
+   ├ Conflict Detection
+   ├ Devil Advocate Agent
+   └ Confidence Scoring
+   ↓
+Structured Report + Video + Dashboard
+
+⚙ Setup & Run
+Requirements
+
+Node.js / Python backend
+
+Supabase database
+
+Gemini API key
+
+npm / pip installed
+
+Steps
+
+Clone repository
+
+git clone <repo-link>
+cd researchscope-ai
+
+
+Install dependencies
+
+npm install
+
+
+or
+
+pip install -r requirements.txt
+
+
+Configure environment
+
+Create .env
+
+GEMINI_API_KEY=your_key
+SUPABASE_URL=...
+SUPABASE_KEY=...
+
+
+Start backend
+
+npm run backend
+
+
+Start frontend
+
 npm run dev
-```
 
-**Edit a file directly in GitHub**
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+Open browser
 
-**Use GitHub Codespaces**
+http://localhost:3000
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
+🤖 Models & Data
+AI Models
 
-## What technologies are used for this project?
+Gemini LLM — reasoning & summarization
 
-This project is built with:
+Embedding model — semantic ranking
 
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
+Data Sources
 
-## How can I deploy this project?
+arXiv papers
 
-Simply open [Lovable](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and click on Share -> Publish.
+Research repositories / APIs
 
-## Can I connect a custom domain to my Lovable project?
+curated metadata
 
-Yes, you can!
+Licensing
 
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
+Papers accessed via public research APIs
 
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)
-"# InsightScopeAI" 
+All outputs reference original sources
+
+No proprietary datasets used
+
+🛡 Evaluation & Guardrails
+
+To reduce hallucination and bias:
+
+Evidence Grounding
+
+Claims linked to source papers
+
+Cross-paper validation
+
+Confidence scoring transparency
+
+Devil’s Advocate Reasoning
+
+Identifies weaknesses
+
+Highlights conflicting evidence
+
+Reliability Metrics
+
+Confidence Score combines:
+
+relevance
+
+agreement ratio
+
+recency
+
+source diversity
+
+Safety Checks
+
+Unverified claims flagged
+
+Missing evidence disclosed
+
+Neutral tone enforced
+
+⚠ Known Limitations & Risks
+
+Paper retrieval quality depends on available metadata
+
+AI reasoning may miss nuanced domain context
+
+Confidence score is probabilistic — not absolute truth
+
+YouTube summaries rely on external relevance
+
+Cross-paper contradiction detection is heuristic
+
+System is designed for decision support, not final authority.
+
+👩‍💻 Team Members
+
+Anjali Gaikwad
+Jyoti Pujari
+Neha Kudale
+Vaishnavi Jadhav
+
+🌟 Vision
+
+To build a trustworthy AI research companion that moves beyond summarization into evidence validation, contradiction detection, and transparent confidence reasoning — empowering smarter decisions.
